@@ -73,6 +73,25 @@ jobs:
           print("Java and Kotlin targets updated to 17")
           PY
 
+      - name: Fix app toolbar
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/com/example/aivoicestudio/MainActivity.kt"
+          s = p.read_text()
+
+          old = 'TopAppBar(title = { Text("AI Voice Studio") }, subtitle = { Text("Text to speech") })'
+          new = 'TopAppBar(title = { Text("AI Voice Studio") })'
+
+          if old not in s:
+              raise SystemExit("Toolbar code not found")
+
+          p.write_text(s.replace(old, new, 1))
+          print("Toolbar fixed successfully")
+          PY
+          
       - name: Build APK
         run: gradle -p "$PROJECT_DIR" assembleDebug
 
