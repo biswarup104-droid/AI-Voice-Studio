@@ -43,6 +43,36 @@ jobs:
           echo "Android SDK: $ANDROID_HOME"
           test -d "$ANDROID_HOME/platforms/android-35"
 
+      - name: Fix Java and Kotlin compatibility
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          p = Path(os.environ["PROJECT_DIR"]) / "app/build.gradle.kts"
+          s = p.read_text()
+
+          needle = "    buildFeatures { compose = true }"
+          replacement = """
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+
+              buildFeatures { compose = true }
+          """
+
+          if needle not in s:
+              raise SystemExit("Could not find buildFeatures block")
+
+          p.write_text(s.replace(needle, replacement, 1))
+          print("Java and Kotlin targets updated to 17")
+          PY
+
       - name: Build APK
         run: gradle -p "$PROJECT_DIR" assembleDebug
 
